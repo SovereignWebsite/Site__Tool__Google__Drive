@@ -1,6 +1,6 @@
 # Sovereign Website Drive
 
-A standalone, browser-only file manager for drive.google.tool.sovereignweb.site. This tool is independent of Google.
+A standalone, browser-only file manager for drive.google.tool.sovereignweb.site. Not affiliated with or endorsed by Google.
 
 ## Try the workflow
 

@@ -45,5 +45,6 @@ td a{padding:.25rem .4rem;display:inline-block}
   td:first-child,td:last-child{width:100%}
   td small{font-size:.94rem}
   .card,.box{padding:.8rem}
-  .row.search input{flex-basis:100%}
+  .row.search{flex:1 1 100%;flex-wrap:nowrap}
+  .row.search input{flex:1 1 auto;min-width:0}
 }
