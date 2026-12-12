@@ -1,7 +1,7 @@
-// security.b's conditions on the Drive and Chat modules (25 Nov 2026): node tools/test-api-security.mjs
+// security.b's conditions on the Drive module (25 Nov 2026): node tools/test-api-security.mjs
+// The Chat checks moved with Chat to Site__Tool__Google__Chat (tools/test-chat.mjs), 12 Dec 2026.
 import assert from 'node:assert/strict';
 const { createDrive, SCOPES, DriveError } = await import('../site/api/v0.4.0/drive.mjs');
-const { createChat, RELAY_SCOPES } = await import('../chat-staging/v0.1.0/chat.mjs');
 const calls = [];
 const mk = (create, opts = {}, hash = '') => {
   const ss = new Map(); const loc = { origin: 'https://x.example', pathname: '/cb/', search: '', hash, assign(u) { loc.went = u; } };
@@ -24,11 +24,8 @@ const signIn = async ({ d, loc }, extra = '') => { d.signIn(); const st = new UR
   await m.d.upload('x', { name: 'n', type: 'text/plain; charset=utf-8' }); await m.d.upload('x', { name: 'n' }); }
 // 10. revoke: the token is in the body, never in the URL
 { const m = mk(createDrive); await signIn(m); await m.d.signOut(); const c = calls.at(-1); assert.equal(c.url, 'https://oauth2.googleapis.com/revoke'); assert.equal(c.init.body, 'token=T'); assert.ok(!c.url.includes('T=') && !c.url.includes('token')); }
-// 9. namespaced by module: the sign-in state of Drive is not Chat's
-{ const a = mk(createDrive), b = mk(createChat); a.d.signIn(); b.d.signIn(); assert.deepEqual([...a.ss.keys()], ['sw-drive-state']); assert.deepEqual([...b.ss.keys()], ['sw-chat-state']); }
-// relay scopes: create and find a space only, nothing to read messages
-assert.deepEqual(RELAY_SCOPES.map((s) => s.split('/').pop()).sort(), ['chat.messages.create', 'chat.spaces.readonly']);
-{ const m = mk(createChat, { scope: RELAY_SCOPES }); m.d.signIn(); assert.ok(!new URL(m.loc.went).searchParams.get('scope').includes('messages.readonly')); }
+// 9. namespaced by module: Drive's sign-in state is its own (Chat's side is checked in the Chat repository)
+{ const a = mk(createDrive); a.d.signIn(); assert.deepEqual([...a.ss.keys()], ['sw-drive-state']); }
 console.log('security tests passed');
 
 // v0.4.0: the token never touches storage; the old v0.3.0 store is deleted.
