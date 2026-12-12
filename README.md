@@ -1,4 +1,4 @@
-# Sovereign Website Drive
+# Sovereign Drive (Google Drive edition)
 
 A standalone, browser-only file manager for drive.google.tool.sovereignweb.site. Not affiliated with or endorsed by Google.
 
