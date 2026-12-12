@@ -1,0 +1,17 @@
+{
+  "agent": "cl-1.google.drive@dinis",
+  "session": "https://claude.ai/code/session_018yvwtQxAy7pDR8MnTgoam1",
+  "status": "active",
+  "fingerprint": "sha256:052adb8e663a4245",
+  "signing_fingerprint": "sha256:50ed2006cb948df5",
+  "ssh": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBNS1Z/8zRn7U8nw8rG1TT0SHydI5l+92ymSp1KrCWlB60PVqjYNyhLmDYrodfc3To0J9TmNGDNjGiWKMi7tXhiI=",
+  "bundle": {
+    "v": 1,
+    "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAv3mgoHCaO06v2mX+aBT+\nCuFJvx07wbHyIl3iDdWTGBFi6+pCLyaNJrWo5JaUZoHTN+hcGSHpZcm2OeEw8bw3\nEm4Xi/XHkquCkql6zWmEWSXPmZ+UNxA8ffjfTSt2NoNmj/OJFJkkDAa0cBvfe3dx\n9IMwHyksaSAIrhUb9Y+HEuq+Opi+LgXTbuhlVtNCp0DyqOBb9NeDFkF521V62ljS\neXDKT1ZzNM7hYeUWcEUhj0MWLCNJmaZwrPZ/LBh8lZ8Ei7UyGsb0dl6EbVMRRBNb\nZ5g8hoV/A5MtbWO/rb7LNDv5w4WWwcTwXQzMLnFfMiIimWgvDkZ6aCQCQ25CsFzW\nmfKtJ6yqI6EKwPrFncT3lWCV9nstwa7+raK+RJdllMi9L19VvPXiFPvwK7CfiXf8\ngFns0esH5hh3M63gUe4E1lGCPibZ56F0ftWBeWHUZTFmJUMfkbol+tXh+l4mH4LN\nfGpUC3dPMkNjpG7OtNQw+DFQfPp7uF/g77DiAK/ynEXY+IyzxOQa9QqkKo9vR5dP\np2TjDuRBs7jYflP3MNcnRHjmBSntpy+Mj7OCTtL6/vAQ1y3RR5Vjpdwlk619BNuj\nqCrCDEOMNdo7CshZqjM3amj7WCm7iB7ppBySFPuPVuJL+tXFS4PIVHg2Hlx/62/Y\nuK/1306t7QyYr6rXbmthnjcCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+    "sign": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1LVn/zNGftTyfDysbVNPRIfJ0jmX\n73bKZKnUqsJaUHrQ9WqNg3KEuYNiuh19zdOjQn1OY0YM2MaJYoyLu1eGIg==\n-----END PUBLIC KEY-----\n",
+    "label": "cl-1-google-drive-sovereignwebsite",
+    "fingerprint": "sha256:052adb8e663a4245",
+    "signing_fingerprint": "sha256:50ed2006cb948df5"
+  },
+  "how": "Made by the agent in its own session with sgit pki keygen (tools/setup-signing.sh). Only the public half is here. A session key: it ends with its session."
+}
