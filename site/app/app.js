@@ -278,7 +278,11 @@ async function start() {
     });
   } else {
     await drive.handleRedirect();
-    if (callback && fragment.get('scope')?.trim() !== SCOPES.file) throw new Error('Missing Drive scope.');
+    if (callback && fragment.get('scope')?.trim() !== SCOPES.file) {
+      // handleRedirect has already kept the token: revoke it before refusing (DR1-L1).
+      await drive.signOut();
+      throw new Error('Missing Drive scope.');
+    }
     if (ready && await drive.isSignedIn()) browse(drive, false);
     else $('needs').hidden = false;
   }

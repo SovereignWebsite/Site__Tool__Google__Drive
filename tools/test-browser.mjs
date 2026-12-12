@@ -132,6 +132,21 @@ test('A forged callback clears the fragment without listing files or falling thr
   assert.equal(calls.length, 0);
 });
 
+test('A callback without the Drive scope revokes the token it got and lists nothing (DR1-L1)', async () => {
+  storage.clear();
+  calls.length = 0;
+  const connect = await mount('connect');
+  await connect('connect').click();
+  const state = new URL(location.went).searchParams.get('state');
+  const get = await mount('browse', { hash: '#access_token=narrow&state=' + state });
+  assert.equal(location.hash, '');
+  assert.equal(get('needs').hidden, false);
+  assert.equal(get('work').hidden, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://oauth2.googleapis.com/revoke');
+  assert.equal(new URLSearchParams(calls[0].options.body).get('token'), 'narrow');
+});
+
 test('Picker loads only on request, grants one id and clears its widget on exit', async () => {
   storage.clear();
   calls.length = 0;
