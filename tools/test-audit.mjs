@@ -21,6 +21,14 @@ test('classify ranks the widest access first', () => {
   assert.equal(classify(file([]), me).ownedByMe, true);
 });
 
+test('a person or group with no address counts as outside, never as inside the domain', () => {
+  const me = 'me@a.example';
+  const a = classify(file([{ type: 'user', role: 'writer', displayName: 'Former Colleague' }]), me);
+  assert.equal(a.level, 'external');
+  assert.deepEqual(a.people.map((p) => [p.who, p.outside]), [['Former Colleague (address hidden)', true]]);
+  assert.equal(classify(file([{ type: 'group', role: 'reader' }]), me).people[0].who, 'Someone (address hidden)');
+});
+
 test('on a consumer address every other person is outside', () => {
   assert.equal(isOutside('friend@gmail.com', 'gmail.com'), true);
   assert.equal(isOutside('x@a.example', 'a.example'), false);

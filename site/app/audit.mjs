@@ -36,9 +36,11 @@ export function classify(file, me) {
     if (p.role === 'owner') continue;
     if (p.type === 'anyone') { raise(p.allowFileDiscovery ? 'public' : 'link'); people.push({ who: p.allowFileDiscovery ? 'Anyone (searchable)' : 'Anyone with the link', role: p.role, type: p.type, outside: true }); continue; }
     if (p.type === 'domain') { raise(CONSUMER.has(myDomain) || p.domain !== myDomain ? 'domain' : 'shared'); people.push({ who: 'Anyone at ' + p.domain, role: p.role, type: p.type, outside: CONSUMER.has(myDomain) || p.domain !== myDomain }); continue; }
-    const outside = isOutside(p.emailAddress, myDomain);
+    // No address (a deleted account, or one Google hides): it cannot be shown to be inside, so it counts as outside.
+    const hidden = !domainOf(p.emailAddress);
+    const outside = hidden || isOutside(p.emailAddress, myDomain);
     raise(outside ? 'external' : 'shared');
-    people.push({ who: p.emailAddress || p.displayName || 'Someone', role: p.role, type: p.type, outside });
+    people.push({ who: hidden ? (p.displayName || 'Someone') + ' (address hidden)' : p.emailAddress, role: p.role, type: p.type, outside });
   }
   // Google hides the list when the person may not see it (or on shared drive items); the shared flag still says so.
   if (level === 'private' && file.shared && !perms.some(p => p.role !== 'owner')) level = 'unknown';
