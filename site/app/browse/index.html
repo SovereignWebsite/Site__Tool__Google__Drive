@@ -24,6 +24,7 @@
 <meta name="twitter:image" content="https://drive.google.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="https://drive.google.tool.sovereignweb.site/app/browse/">
 <link rel="stylesheet" href="/app/app.css">
+<link rel="stylesheet" href="/app/browse/browser.css">
 </head>
 <body data-page="browse">
 <a class="skip" href="#main">Skip to content</a>
@@ -39,25 +40,76 @@
   </nav>
 </header>
 <main id="main">
-<h1>Browse</h1>
-<p id="status" class="status" role="status" aria-live="polite"></p>
-<div id="needs" class="card" hidden><p>You are not connected. <a href="/app/connect/">Connect with Google</a> first. The sign-in is kept in this page's memory only, so a reload or leaving the page signs you out.</p></div>
+<h1>Browse files</h1>
+<div id="needs" class="card">
+  <p>Try a sample Drive in this tab, or sign in to use your own files. Leaving or reloading the page ends the session.</p>
+  <div class="row"><a href="/app/browse/?demo" class="btn">Try sample files</a><a href="/app/connect/">Connect with Google</a></div>
+</div>
 <div id="work" hidden>
-<div class="row">
-<button id="pick" type="button">Pick files or folders to use</button>
-<button id="all" type="button" class="quiet">Everything this app can see</button>
-<button id="refresh" type="button" class="quiet">Refresh</button>
+  <div class="strip">
+    <p class="eyebrow" id="mode"></p>
+    <button type="button" class="quiet" id="disconnect">Disconnect</button>
+  </div>
+  <p id="notice"></p>
+  <fieldset id="controls">
+    <legend class="sr">File browser</legend>
+    <div class="strip">
+      <div class="row">
+        <button id="all" type="button" aria-pressed="true">All accessible</button>
+        <button id="picked" type="button" aria-pressed="false">My selection</button>
+      </div>
+      <div class="row">
+        <button id="refresh" type="button" class="quiet">Refresh</button>
+        <button id="pick" type="button">Pick from Drive</button>
+      </div>
+    </div>
+    <p id="picker-note" hidden>Google Picker needs set-up. You can still use files created here and any you have already allowed.</p>
+    <section class="box" aria-label="File list">
+      <nav class="crumbs" id="crumbs" aria-label="Folder path"></nav>
+      <div class="strip tools">
+        <div class="row search">
+          <label class="sr" for="query">Search this view</label>
+          <input id="query" type="search" autocomplete="off" spellcheck="false" maxlength="256" placeholder="Search this view">
+          <button id="search" type="button">Search</button>
+          <button id="clear" type="button" class="quiet" hidden>Clear</button>
+        </div>
+        <div class="row">
+          <label for="sort">Sort loaded items</label>
+          <select id="sort">
+            <option value="name">Name</option>
+            <option value="modified">Newest</option>
+            <option value="size">Largest</option>
+          </select>
+        </div>
+      </div>
+      <p id="summary" aria-live="polite"></p>
+      <table id="list">
+        <caption class="sr">Files and folders</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Size</th><th scope="col">Modified</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="items"></tbody>
+      </table>
+      <button id="more" type="button" class="quiet" hidden>Load more</button>
+    </section>
+    <section id="preview" class="card preview" hidden aria-labelledby="ptitle">
+      <div class="strip"><h2 id="ptitle" tabindex="-1"></h2><button id="close" type="button" class="quiet">Close preview</button></div>
+      <div id="pbody"></div>
+    </section>
+    <section class="card" aria-labelledby="add-title">
+      <h2 id="add-title">Add to <span id="destination"></span></h2>
+      <p id="write-note"></p>
+      <div class="add">
+        <div><label for="newname">New folder name</label>
+          <div class="row"><input id="newname" type="text" maxlength="240" autocomplete="off"><button id="mkdir" type="button">Create folder</button></div>
+        </div>
+        <div><label for="upfile">Choose a file up to 5 MB</label>
+          <div class="row"><input id="upfile" type="file"><button id="upload" type="button">Upload</button></div>
+        </div>
+      </div>
+    </section>
+  </fieldset>
 </div>
-<nav class="crumbs" id="crumbs" aria-label="Folder path"></nav>
-<table id="list"><caption class="status">Files</caption><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Size</th><th scope="col">Modified</th><th scope="col">Actions</th></tr></thead><tbody></tbody></table>
-<div class="card">
-<h2>This folder</h2>
-<div class="row"><label for="newname">New folder name</label><input id="newname" type="text" autocomplete="off"><button id="mkdir" type="button">Create folder</button></div>
-<div class="row"><label for="upfile">Upload a file</label><input id="upfile" type="file"><button id="upload" type="button">Upload</button></div>
-<p>Without a folder open, uploads and new folders go to the top of your Drive.</p>
-</div>
-<section id="preview" class="card preview" hidden aria-label="Preview"><h2 id="ptitle"></h2><div id="pbody"></div></section>
-</div>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<noscript><p>Enable JavaScript to browse or try the demo.</p></noscript>
 </main>
 <footer>A sovereign website, made with the <a href="https://sovereignwebsite.org/">open pattern</a>. Not affiliated with or endorsed by Google. Source: <a href="https://github.com/SovereignWebsite/Site__Tool__Google__Drive">github.com/SovereignWebsite/Site__Tool__Google__Drive</a>.</footer>
 <script src="/app/config.js"></script>
