@@ -40,10 +40,12 @@
 </header>
 <main id="main">
 <h1>Privacy</h1>
-<p>This app runs in your browser. You sign in with Google; Google gives this tab an access token. The token is kept for this tab only and is sent only to Google's own Drive address. Your files go between your browser and Google. They do not pass through any server of ours.</p>
+<p>This app runs in your browser. You sign in with Google; Google gives this tab an access token. The token stays in the Browse page's memory. The app uses it for Google's Drive API, for Google Picker if you open it and for revocation when you disconnect. Your files go between your browser and Google. They do not pass through any server of ours.</p>
 <ul>
+<li>The <a href="/app/browse/?demo">demo</a> uses sample files in your tab. Any files you add there stay on this device. Downloaded files remain on your device after you leave.</li>
+<li>The sign-in redirect uses session storage to match Google's response to your request. The app keeps your selection in memory.</li>
 <li>We run no server, set no cookies and use no analytics or tracking.</li>
-<li>We keep no copy of your files, names or token. Closing the tab ends the session; Disconnect also asks Google to revoke the token.</li>
+<li>We keep no copy of your files, names or token. Leaving or reloading the page ends the session. Disconnect also asks Google to revoke access.</li>
 <li>The app asks only for access to files you pick or that it creates (<code>drive.file</code>). See <a href="/app/scopes/">the scopes page</a>.</li>
 <li>You can remove the app's access at any time at <a href="https://myaccount.google.com/permissions">your Google account permissions page</a>.</li>
 </ul>
