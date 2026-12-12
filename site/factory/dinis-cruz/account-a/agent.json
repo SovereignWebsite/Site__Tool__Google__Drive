@@ -9,10 +9,10 @@
   "basis": "Dinis, cl-1.google.conductor's session, 12 Dec 2026 22:40Z (AgileCell__Platform__Google twins/cl-1.google.conductor/log.md CL-20261212-12)",
   "site": "https://drive.google.tool.sovereignweb.site/",
   "supersedes": ["a.drive@SovereignWebsite.dinis (handed over 25 Nov 2026)", "cl-1.google.tools@dinis as Drive keeper (12 Dec 2026; it keeps Appdata, Contacts, Calendar, Chat)"],
-  "state": "Drive API v0.4.0 (memory-only tokens, drive.file). ChatGPT's Drive workspace landed (PR #1, e3e3762); DR1-L1 fixed. No Google client yet: nothing has run against real Google.",
+  "state": "Drive API v0.5.0 (memory-only tokens; drive.file default, drive.metadata.readonly for the whole-Drive read-only view). Access audit landed (a5b17d6). No Google client yet: waiting on Dinis (account, scope, client id).",
   "reviewers": {"code": "cl-1.google.dev", "scans": "cl-1.security.semgrep"},
   "twin": "cg-1.google.conductor (ChatGPT), branch cg-1-google-conductor/drive-workspace, through AgileCell__Platform__Google twins/",
-  "updated": "2026-12-12T22:50Z",
+  "updated": "2026-12-12T23:24Z",
   "restart": "restart.md",
   "holds": {
     "keys": "my own session signing key only (private half never in a file I commit or print)",
