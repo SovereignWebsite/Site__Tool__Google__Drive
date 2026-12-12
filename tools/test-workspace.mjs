@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemoDrive } from '../site/app/demo-drive.mjs';
 import { createWorkspace, driveLink, exportName, sortedFiles, MAX_UPLOAD } from '../site/app/workspace.mjs';
-import { FOLDER } from '../site/api/v0.4.0/drive.mjs';
+import { FOLDER } from '../site/api/v0.5.0/drive.mjs';
 
 test('Load more, search, return to a scoped selection and remember parent search', async () => {
   const drive = createDemoDrive();
@@ -11,7 +11,7 @@ test('Load more, search, return to a scoped selection and remember parent search
   assert.equal(browser.view.files.length, 15);
   assert.ok(browser.view.next);
   await browser.more();
-  assert.equal(browser.view.files.length, 18);
+  assert.equal(browser.view.files.length, 19);
   assert.equal(browser.view.next, null);
   await browser.pick(drive.pick);
   assert.equal(browser.view.root, 'picked');

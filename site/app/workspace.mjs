@@ -1,4 +1,4 @@
-import { FOLDER, EXPORTS } from '../api/v0.4.0/drive.mjs';
+import { FOLDER, EXPORTS } from '../api/v0.5.0/drive.mjs';
 
 export const MAX_UPLOAD = 5 * 1024 * 1024;
 const PAGE_SIZE = 15;

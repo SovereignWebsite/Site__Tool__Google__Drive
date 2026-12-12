@@ -5,5 +5,5 @@ window.DRIVE_CONFIG = {
   clientId: "",          // OAuth 2.0 Web client ID, ends .apps.googleusercontent.com
   apiKey: "",            // Browser API key, restricted to this site and the Picker API
   appId: "",             // Google Cloud project number (the Picker needs it to grant drive.file access)
-  scope: "https://www.googleapis.com/auth/drive.file"
+  scope: "https://www.googleapis.com/auth/drive.file" // or ".../auth/drive.metadata.readonly" for the whole-Drive read-only view (the owner's choice)
 };

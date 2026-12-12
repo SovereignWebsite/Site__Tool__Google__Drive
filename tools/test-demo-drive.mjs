@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FOLDER } from '../site/api/v0.4.0/drive.mjs';
+import { FOLDER } from '../site/api/v0.5.0/drive.mjs';
 import { createDemoDrive } from '../site/app/demo-drive.mjs';
 
 test('Browse all pages, simulate a selection and open a nested CSV', async () => {

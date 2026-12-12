@@ -1,11 +1,17 @@
 {
-  "latest": "0.4.0",
+  "latest": "0.5.0",
   "latest_path": "/api/latest/drive.mjs",
   "versions": [
     {
+      "version": "0.5.0",
+      "path": "/api/v0.5.0/drive.mjs",
+      "sri": "sha384-b6U6y2KAvDNqfP2cb16CvJYIVz/t2g7jIFfebNjpwTdrzlcYRwnnLgzKKqytdqXi"
+    },
+    {
       "version": "0.4.0",
       "path": "/api/v0.4.0/drive.mjs",
-      "sri": "sha384-r4eXP7/1Jg9zRUm6yQnnLO4KQEDa34jDy/G8OA7H7WfdaVowpQVkWoqEhC3Qrez4"
+      "sri": "sha384-r4eXP7/1Jg9zRUm6yQnnLO4KQEDa34jDy/G8OA7H7WfdaVowpQVkWoqEhC3Qrez4",
+      "superseded": "superseded by 0.5.0 (a refused wider token is now revoked; sharing fields, permissions(), all(), about(), metadata scope)"
     },
     {
       "version": "0.3.0",

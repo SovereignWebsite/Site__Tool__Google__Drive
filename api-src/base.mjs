@@ -47,7 +47,10 @@ function createGoogle(opts = {}) {
       if (!want || h.get('state') !== want) throw new Err('The sign-in did not match the request that started it. Try again.', 0);
       // Refuse a token wider than asked (Google returns the granted scopes in the fragment).
       const asked = new Set(scope.split(' ')), got = (h.get('scope') || '').split(/\s+/).filter(Boolean);
-      if (got.some((x) => !asked.has(x))) throw new Err('Google returned a token with more access than was asked for. It was refused.', 0);
+      if (got.some((x) => !asked.has(x))) { // refused, and revoked so it does not stay valid at Google for its hour (0.5.0)
+        try { await env.fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: h.get('access_token') }).toString() }); } catch {}
+        throw new Err('Google returned a token with more access than was asked for. It was refused and revoked.', 0);
+      }
       await tv.put(h.get('access_token'), h.get('expires_in'));
       return { signedIn: true, fresh: true };
     },

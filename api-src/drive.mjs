@@ -1,11 +1,12 @@
-// Sovereign Website Drive API, v0.3.0. One ES module, no dependencies, no telemetry.
-// Pinned: this file never changes once released. Import it from https://drive.google.tool.sovereignweb.site/api/v0.1.0/drive.mjs
+// Sovereign Website Drive API, v0.5.0. One ES module, no dependencies, no telemetry.
+// Pinned: this file never changes once released. Import it from https://drive.google.tool.sovereignweb.site/api/v0.5.0/drive.mjs
 // The importing site brings its own Google OAuth client id and registers its own origin and redirect URI in Google Cloud.
 // Built on the shared Google base (api-src/base.mjs). Sign-in is Google's OAuth 2.0 token flow for web apps (a redirect, response_type=token). No Google script is loaded.
-// The token is kept only for its hour, encrypted with a non-extractable key held in IndexedDB (memory if IndexedDB fails).
-export const VERSION = '0.4.0';
+// The token is kept only for its hour, in this module's memory only: a page reload signs the person out.
+export const VERSION = '0.5.0';
 export const SCOPES = {
   file: 'https://www.googleapis.com/auth/drive.file',            // files this site creates or the person picks. No restricted review.
+  metadata: 'https://www.googleapis.com/auth/drive.metadata.readonly', // RESTRICTED: names, folders, owners and sharing of the whole Drive; no content, no changes
   readonly: 'https://www.googleapis.com/auth/drive.readonly',    // RESTRICTED: read the whole Drive
   full: 'https://www.googleapis.com/auth/drive'                  // RESTRICTED: read and change the whole Drive
 };
@@ -21,7 +22,9 @@ export const EXPORTS = { // default export type for Google's own formats
 };
 const quote = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 const MIME = /^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+(;[\x20-\x7e]*)?$/;
-const FIELDS = 'id,name,mimeType,size,modifiedTime,parents,webViewLink,trashed';
+const PERM = 'id,type,role,emailAddress,domain,displayName,allowFileDiscovery,deleted';
+// owners, shared and permissions let a page show who has access. Google leaves permissions empty where the person cannot see them (and on shared drive items): call permissions(id) then.
+const FIELDS = 'id,name,mimeType,size,modifiedTime,parents,webViewLink,trashed,ownedByMe,shared,owners(displayName,emailAddress,me),permissions(' + PERM + ')';
 
 //#include base.mjs
 
@@ -42,6 +45,22 @@ export function createDrive(opts = {}) {
       if (pageToken) p.set('pageToken', pageToken);
       return json(API + 'files?' + p);
     },
+    // all({ parent, q, pageSize }): every matching file, page by page (an async iterator of files). Stop early with break.
+    async *all(o = {}) {
+      let pageToken;
+      do { const r = await api.list({ pageSize: 1000, ...o, pageToken }); for (const f of r.files || []) yield f; pageToken = r.nextPageToken; } while (pageToken);
+    },
+    // permissions(id) -> every permission on one item: { id, type (user, group, domain, anyone), role, emailAddress, domain, displayName, allowFileDiscovery }.
+    async permissions(id) {
+      const out = []; let pageToken;
+      do {
+        const p = new URLSearchParams({ supportsAllDrives: 'true', pageSize: '100', fields: 'nextPageToken,permissions(' + PERM + ')' }); if (pageToken) p.set('pageToken', pageToken);
+        const r = await json(API + 'files/' + encodeURIComponent(id) + '/permissions?' + p); out.push(...(r.permissions || [])); pageToken = r.nextPageToken;
+      } while (pageToken);
+      return out;
+    },
+    // about() -> { user: { displayName, emailAddress, me } }: who is signed in, so a page can tell its own domain from outside ones.
+    about: () => json(API + 'about?fields=' + encodeURIComponent('user(displayName,emailAddress,me)')),
     // search(text) -> files whose name or content contains the text.
     search(text, o = {}) { const t = quote(text); return api.list({ ...o, q: 'name contains ' + t + ' or fullText contains ' + t }); },
     get: (id) => json(API + 'files/' + encodeURIComponent(id) + '?supportsAllDrives=true&fields=' + FIELDS),
