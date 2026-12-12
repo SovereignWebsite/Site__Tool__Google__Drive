@@ -1,11 +1,11 @@
 // Drive in the browser. No server of ours: the page talks to Google directly, with the person's own token.
-// The token is kept in sessionStorage (this tab only) with its expiry, and never leaves the browser except to
-// www.googleapis.com. Output is written with textContent only, never innerHTML.
-import { createDrive, FOLDER } from '/api/v0.3.0/drive.mjs';
+// The token is kept in the API module's memory only (v0.4.0): Google returns to /app/browse/ itself, so no page change
+// drops it; a reload signs out. It never leaves the browser except to Google's API hosts. Output is written with textContent only, never innerHTML.
+import { createDrive, FOLDER } from '/api/v0.4.0/drive.mjs';
 (function () {
   'use strict';
   var cfg = window.DRIVE_CONFIG || {};
-  var drive = createDrive({ clientId: cfg.clientId, scope: cfg.scope, redirectUri: location.origin + '/app/connect/', exposeToken: true }); // exposeToken: only the optional Picker needs the raw token; any script on this origin could call it, so this page loads no third-party script before sign-in
+  var drive = createDrive({ clientId: cfg.clientId, scope: cfg.scope, redirectUri: location.origin + '/app/browse/', exposeToken: true }); // exposeToken: only the optional Picker needs the raw token; any script on this origin could call it, so this page loads no third-party script before sign-in
   var PICKED_KEY = 'drive.picked';
   var $ = function (id) { return document.getElementById(id); };
 
@@ -22,7 +22,7 @@ import { createDrive, FOLDER } from '/api/v0.3.0/drive.mjs';
     var ready = !!cfg.clientId;
     $('notready').hidden = ready; $('connect').disabled = !ready;
     function show() { return drive.isSignedIn().then(function (on) { $('disconnect').hidden = !on; if (on) status('Connected. Go to Browse.'); return on; }); }
-    drive.handleRedirect().then(function (r) { if (r.fresh) location.replace('/app/browse/'); else show(); }, function (e) { status(e.message, true); });
+    show();
     $('connect').addEventListener('click', function () { status('Opening Google sign-in...'); try { drive.signIn(); } catch (e) { status(e.message, true); } });
     $('disconnect').addEventListener('click', function () { store(PICKED_KEY, null); drive.signOut().then(function () { $('disconnect').hidden = true; status('Disconnected.'); }); });
   }
@@ -40,7 +40,7 @@ import { createDrive, FOLDER } from '/api/v0.3.0/drive.mjs';
   function kind(m) { return m === FOLDER ? 'Folder' : (m || '').indexOf('application/vnd.google-apps.') === 0 ? 'Google ' + m.split('.').pop() : (m || ''); }
 
   function browsePage() {
-    drive.isSignedIn().then(function (on) { if (!on) { $('needs').hidden = false; return; } $('work').hidden = false; browseInit(); });
+    drive.handleRedirect().then(function () { return drive.isSignedIn(); }).then(function (on) { if (!on) { $('needs').hidden = false; return; } $('work').hidden = false; browseInit(); }, function (e) { $('needs').hidden = false; status(e.message, true); });
   }
   function browseInit() {
     var path = []; // [{id,name}]

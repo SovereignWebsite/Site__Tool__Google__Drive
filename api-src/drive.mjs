@@ -3,7 +3,7 @@
 // The importing site brings its own Google OAuth client id and registers its own origin and redirect URI in Google Cloud.
 // Built on the shared Google base (api-src/base.mjs). Sign-in is Google's OAuth 2.0 token flow for web apps (a redirect, response_type=token). No Google script is loaded.
 // The token is kept only for its hour, encrypted with a non-extractable key held in IndexedDB (memory if IndexedDB fails).
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 export const SCOPES = {
   file: 'https://www.googleapis.com/auth/drive.file',            // files this site creates or the person picks. No restricted review.
   readonly: 'https://www.googleapis.com/auth/drive.readonly',    // RESTRICTED: read the whole Drive

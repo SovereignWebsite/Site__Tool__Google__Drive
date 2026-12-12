@@ -43,21 +43,21 @@
 <p>One ES module with no dependencies, served from this site. Any website can import it to sign people in with Google and use their Drive, from their own browser. There is no server of ours in the path and no telemetry. The <a href="/app/browse/">Drive browser</a> is built on it.</p>
 <h2>Versions</h2>
 <ul>
-<li><strong>Pinned:</strong> <code>https://drive.google.tool.sovereignweb.site/api/v0.3.0/drive.mjs</code>. Never changes once released.</li>
+<li><strong>Pinned:</strong> <code>https://drive.google.tool.sovereignweb.site/api/v0.4.0/drive.mjs</code>. Never changes once released.</li>
 <li><strong>Latest:</strong> <code>https://drive.google.tool.sovereignweb.site/api/latest/drive.mjs</code>. Moves only on a release. <strong>Use it for demos only.</strong> A site with real users imports a pinned version with its hash: whoever can change what <code>latest</code> serves would otherwise get every importing site's token.</li>
 <li>Hashes for every version: <a href="/api/versions.json">/api/versions.json</a>. Changes: <a href="/api/changelog/">changelog</a>.</li>
 </ul>
-<p>v0.3.0 SRI: <code>sha384-FUM1AzFRHB3ozymPHEnxawG9OVXXd+Q5mq4E8IsNAxNflfdQ09P0EkYxpO3GXYc8</code><br>Superseded, do not use for real sign-ins: v0.2.0 (<code>sha384-oq7DxvsV5xTZicFXvWOXkp3r6QjM56BR7RDu5BOTSernY4Qss855SQNHOghIfvCO</code>) and v0.1.0 (<code>sha384-rippFYqz9WXCSA21KhV7yVGmsJBg7ysrW5XNgvehhYhLOLDCKMfaLYx4lApM9rSq</code>).</p>
+<p>v0.4.0 SRI: <code>sha384-r4eXP7/1Jg9zRUm6yQnnLO4KQEDa34jDy/G8OA7H7WfdaVowpQVkWoqEhC3Qrez4</code><br>Superseded, do not use for real sign-ins: v0.3.0 (<code>sha384-FUM1AzFRHB3ozymPHEnxawG9OVXXd+Q5mq4E8IsNAxNflfdQ09P0EkYxpO3GXYc8</code>, kept the token in IndexedDB), v0.2.0 (<code>sha384-oq7DxvsV5xTZicFXvWOXkp3r6QjM56BR7RDu5BOTSernY4Qss855SQNHOghIfvCO</code>) and v0.1.0 (<code>sha384-rippFYqz9WXCSA21KhV7yVGmsJBg7ysrW5XNgvehhYhLOLDCKMfaLYx4lApM9rSq</code>).</p>
 <h2>Use it</h2>
 <p>You bring your own Google OAuth client id. In Google Cloud, add your site's origin and the redirect page below to a Web client. Google only returns tokens to origins registered on the client, so this is how each site stays its own. This site's client serves only this site.</p>
 <pre>&lt;!-- optional: check the file against its hash (add crossorigin) --&gt;
-&lt;link rel="modulepreload" crossorigin href="https://drive.google.tool.sovereignweb.site/api/v0.3.0/drive.mjs"
-      integrity="sha384-FUM1AzFRHB3ozymPHEnxawG9OVXXd+Q5mq4E8IsNAxNflfdQ09P0EkYxpO3GXYc8"&gt;
+&lt;link rel="modulepreload" crossorigin href="https://drive.google.tool.sovereignweb.site/api/v0.4.0/drive.mjs"
+      integrity="sha384-r4eXP7/1Jg9zRUm6yQnnLO4KQEDa34jDy/G8OA7H7WfdaVowpQVkWoqEhC3Qrez4"&gt;
 &lt;script type="module"&gt;
-import { createDrive, SCOPES } from 'https://drive.google.tool.sovereignweb.site/api/v0.3.0/drive.mjs';
+import { createDrive, SCOPES } from 'https://drive.google.tool.sovereignweb.site/api/v0.4.0/drive.mjs';
 const drive = createDrive({ clientId: 'YOUR_CLIENT_ID.apps.googleusercontent.com', scope: SCOPES.file,
                             redirectUri: location.origin + '/connect/' });
-await drive.handleRedirect();   // on the redirect page: stores the token, strips it from the URL
+await drive.handleRedirect();   // on the redirect page, which is the page that uses Drive: keeps the token in memory, strips it from the URL
 if (!(await drive.isSignedIn())) button.onclick = () =&gt; drive.signIn();   // call from a button press
 else {
   const { files } = await drive.list();                  // or { parent: folderId }
@@ -81,7 +81,7 @@ else {
 <p><code>SCOPES.file</code> (drive.file) is the default and needs no restricted review, but sees only files your site creates or the person picks. <code>SCOPES.readonly</code> and <code>SCOPES.full</code> see the whole Drive and are restricted: Google's verification applies to a public client. The API supports all three and your site chooses. The cost and the recommendation are on <a href="/app/scopes/">the scopes page</a>.</p>
 <h2>Using it safely</h2>
 <ul>
-<li><strong>What the sealed token protects.</strong> The token is kept encrypted with a key the browser will not export, so it cannot be read from disk. It does <strong>not</strong> protect against script running on your own origin: any script there can use the stored key or ask for the token. Your page's Content-Security-Policy and the absence of cross-site scripting and third-party script are the real control.</li>
+<li><strong>Memory only.</strong> The token lives in the module's memory and nowhere else, so nothing is left on disk. A reload or leaving the page signs the person out, so make the redirect page the page that uses Drive. It does <strong>not</strong> protect against script running on your own origin: any script there can ask for the token. Your page's Content-Security-Policy and the absence of cross-site scripting and third-party script are the real control.</li>
 <li><strong><code>token()</code> is off.</strong> It throws unless you pass <code>exposeToken: true</code>, which only Google's own widgets (the Picker) need.</li>
 <li><strong>No wider token.</strong> The request never asks Google to add scopes you granted before, and a token that comes back with more access than you asked for is refused.</li>
 <li><strong>Pin and check.</strong> Import a pinned version with its hash. Use <code>latest</code> for demos only.</li>
@@ -91,7 +91,7 @@ else {
 <li><strong>Not yet proven against real Google.</strong> Every version so far is tested against a mocked Google only. Treat the API as experimental until a release says otherwise.</li>
 </ul>
 <h2>How the token is kept</h2>
-<p>For its hour only, encrypted with a non-extractable key held in the browser's IndexedDB (memory if that is unavailable). It is sent only to Google's API hosts. Set your own page's <code>connect-src</code> to Google's API hosts and nothing else.</p>
+<p>For its hour at most, in the module's memory only: never IndexedDB, localStorage, sessionStorage, a cookie or a log. From v0.4.0 the module also deletes any IndexedDB store v0.3.0 left behind. It is sent only to Google's API hosts. Set your own page's <code>connect-src</code> to Google's API hosts and nothing else.</p>
 <p>There is deliberately no broker mode (a pop-up on this site handing a token to another origin): any site could then ask for someone's Drive.</p>
 </main>
 <footer>A sovereign website, made with the <a href="https://sovereignwebsite.org/">open pattern</a>. Not affiliated with or endorsed by Google. Source: <a href="https://github.com/SovereignWebsite/Site__Tool__Google__Drive">github.com/SovereignWebsite/Site__Tool__Google__Drive</a>.</footer>

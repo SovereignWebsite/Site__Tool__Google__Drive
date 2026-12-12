@@ -41,7 +41,12 @@
 <main id="main">
 <h1>Changelog</h1>
 <p>Pinned versions never change. <code>/api/latest/</code> moves only when a release is added here.</p>
-<h2>v0.3.0, 25 November 2026 (use this one)</h2>
+<h2>v0.4.0, 12 December 2026 (use this one)</h2>
+<p>Tokens in memory only. v0.3.0 kept the token for its hour as AES-GCM ciphertext in IndexedDB; the rule for these tools is that a token never touches storage. v0.3.0 is superseded and stays in place unchanged.</p>
+<ul><li>The token is held in the module's memory only; a reload or leaving the page signs the person out.</li>
+<li>On load and on sign-out the module deletes the IndexedDB store v0.3.0 left (<code>sw-drive</code>).</li>
+<li>The Drive app now returns from Google to <code>/app/browse/</code>, the page that uses the token, so no page change drops it.</li></ul>
+<h2>v0.3.0, 25 November 2026</h2>
 <p>Security fixes after security.b's review. v0.1.0 and v0.2.0 are superseded and should not be used for real sign-ins; they stay in place unchanged, because a released file never changes.</p>
 <ul><li><code>token()</code> is off unless you pass <code>exposeToken: true</code>.</li>
 <li>No <code>include_granted_scopes</code>, and a returned token wider than asked for is refused.</li>

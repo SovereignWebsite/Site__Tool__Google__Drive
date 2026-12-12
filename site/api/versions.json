@@ -1,11 +1,17 @@
 {
-  "latest": "0.3.0",
+  "latest": "0.4.0",
   "latest_path": "/api/latest/drive.mjs",
   "versions": [
     {
+      "version": "0.4.0",
+      "path": "/api/v0.4.0/drive.mjs",
+      "sri": "sha384-r4eXP7/1Jg9zRUm6yQnnLO4KQEDa34jDy/G8OA7H7WfdaVowpQVkWoqEhC3Qrez4"
+    },
+    {
       "version": "0.3.0",
       "path": "/api/v0.3.0/drive.mjs",
-      "sri": "sha384-FUM1AzFRHB3ozymPHEnxawG9OVXXd+Q5mq4E8IsNAxNflfdQ09P0EkYxpO3GXYc8"
+      "sri": "sha384-FUM1AzFRHB3ozymPHEnxawG9OVXXd+Q5mq4E8IsNAxNflfdQ09P0EkYxpO3GXYc8",
+      "superseded": "superseded by 0.4.0 (tokens in memory only, Dinis Cruz 12 Dec 2026): 0.3.0 kept the token encrypted in IndexedDB"
     },
     {
       "version": "0.2.0",

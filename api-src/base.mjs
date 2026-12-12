@@ -1,46 +1,27 @@
 // Shared base for the Sovereign Website Google tools (Drive, Chat). Inlined into each published module by tools/api-build.mjs,
 // so every module stays one file with one SRI hash. Sign-in is Google's OAuth 2.0 token flow for web apps (a redirect, response_type=token).
-// No Google script is loaded. The token is kept only for its hour, encrypted with a non-extractable key in IndexedDB (memory if that fails).
+// No Google script is loaded. The token is kept only for its hour, in this module's memory only.
 class GoogleError extends Error { constructor(m, status) { super(m); this.name = 'GoogleError'; this.status = status; } }
 const b64 = (u8) => btoa(String.fromCharCode(...u8));
-const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-function idbOpen(idb, dbName) { return new Promise((ok, no) => { const r = idb.open(dbName, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
-const idbGet = (db, k) => new Promise((ok, no) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-const idbPut = (db, k, v) => new Promise((ok, no) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => no(t.error); });
-const idbDel = (db, k) => new Promise((ok, no) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = ok; t.onerror = () => no(t.error); });
-
-// Token vault: AES-GCM with a non-extractable key. Ciphertext and expiry only, never the plain token.
+// Token store: this module's memory only, never IndexedDB, localStorage, sessionStorage, a cookie or a log; a page reload signs the user out.
+// (0.3.0 kept AES-GCM ciphertext in IndexedDB; the cell's rule is tokens in memory only, Dinis Cruz 12 Dec 2026.) clear() also deletes any store 0.3.0 left.
 function vault(env, dbName) {
   let mem = null;
-  const ready = async () => { try { return env.indexedDB ? await idbOpen(env.indexedDB, dbName) : null; } catch { return null; } };
+  const purge = () => { try { env.indexedDB?.deleteDatabase(dbName); } catch {} };
+  purge();
   return {
-    async put(token, expiresInSec) {
-      const exp = Date.now() + Math.min(Number(expiresInSec) || 3600, 3600) * 1000;
-      const db = await ready();
-      if (!db || !env.crypto?.subtle) { mem = { token, exp }; return; }
-      let key = await idbGet(db, 'key');
-      if (!key) { key = await env.crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); await idbPut(db, 'key', key); }
-      const iv = env.crypto.getRandomValues(new Uint8Array(12));
-      const ct = new Uint8Array(await env.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(token)));
-      await idbPut(db, 'token', { iv: b64(iv), ct: b64(ct), exp }); mem = null;
-    },
-    async get() {
-      if (mem) return mem.exp > Date.now() + 30000 ? mem.token : null;
-      const db = await ready(); if (!db || !env.crypto?.subtle) return null;
-      const rec = await idbGet(db, 'token'), key = await idbGet(db, 'key');
-      if (!rec || !key || rec.exp <= Date.now() + 30000) return null;
-      try { return new TextDecoder().decode(await env.crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.iv) }, key, unb64(rec.ct))); } catch { return null; }
-    },
-    async clear() { mem = null; const db = await ready(); if (db) { await idbDel(db, 'token'); } }
+    async put(token, expiresInSec) { mem = { token, exp: Date.now() + Math.min(Number(expiresInSec) || 3600, 3600) * 1000 }; },
+    async get() { return mem && mem.exp > Date.now() + 30000 ? mem.token : null; },
+    async clear() { mem = null; purge(); }
   };
 }
 
 
 // createGoogle({ clientId, redirectUri, scope, env, name, errorClass, exposeToken })
 //   name         the module's own name ("drive", "chat"): its token store and sign-in state are namespaced by it, so two modules on one origin never share a token
-//   exposeToken  false by default. token() then throws. Set it only for Google's own widgets (the Picker). The sealed token does not protect against script on
-//                your own origin: any script there can call token() or use the stored key. Your page's CSP and the absence of XSS and third-party script are the real control.
+//   exposeToken  false by default. token() then throws. Set it only for Google's own widgets (the Picker). The in-memory token does not protect against script on
+//                your own origin: any script there can call token(). Your page's CSP and the absence of XSS and third-party script are the real control.
 function createGoogle(opts = {}) {
   const env = { fetch: (...a) => globalThis.fetch(...a), indexedDB: globalThis.indexedDB, crypto: globalThis.crypto, location: globalThis.location, history: globalThis.history, sessionStorage: globalThis.sessionStorage, ...(opts.env || {}) };
   const Err = opts.errorClass || GoogleError;
