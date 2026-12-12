@@ -1,4 +1,4 @@
-# Sovereign Drive (Google Drive edition)
+# Sovereign Drive, for Google Drive™
 
 > A Sovereign Website tool: a Drive browser with Google sign-in, in the browser only; a message channel later. Not affiliated with or endorsed by Google.
 
