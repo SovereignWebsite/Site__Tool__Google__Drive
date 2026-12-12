@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { setImmediate as tick } from 'node:timers/promises';
-import { SCOPES } from '../site/api/v0.4.0/drive.mjs';
+import { SCOPES } from '../site/api/v0.5.0/drive.mjs';
 
 class Element {
   children = [];
@@ -52,6 +52,7 @@ async function mount(page, { search = '', hash = '', cfg = config } = {}) {
     location, history: { replaceState() { location.hash = ''; } }, sessionStorage: ss,
     fetch: async (url, options) => {
       calls.push({ url, options });
+      if (new URL(url).pathname === '/drive/v3/about') return Response.json({ user: { emailAddress: 'me@drive.example', me: true } });
       if (new URL(url).pathname === '/drive/v3/files/abc') {
         return Response.json({ id: 'abc', name: 'Picked.txt', mimeType: 'text/plain' });
       }
@@ -71,7 +72,7 @@ test('Demo works with a configured site and makes zero Google calls', async () =
   assert.equal(get('work').hidden, false);
   assert.equal(rows().length, 15);
   await get('more').click();
-  assert.equal(rows().length, 18);
+  assert.equal(rows().length, 19);
   await get('pick').click();
   assert.equal(rows().length, 2);
   await rows()[0].children[0].children[0].click();
@@ -84,7 +85,7 @@ test('Demo works with a configured site and makes zero Google calls', async () =
   get('query').value = 'sample.html';
   await get('search').click();
   assert.equal(rows().length, 1);
-  await rows()[0].children[3].children[0].click();
+  await rows()[0].children[4].children[0].click();
   assert.equal(get('pbody').children[0].tag, 'pre');
   assert.equal(get('pbody').children[0].textContent, '<script>alert(1)</script>');
   await get('close').click();
@@ -113,8 +114,8 @@ test('Only the file scope can start sign-in. A valid redirect lists files, then 
   const get = await mount('browse', { hash });
   assert.equal(location.hash, '');
   assert.equal(storage.size, 0);
-  assert.equal(calls.length, 1);
-  assert.equal(new URL(calls[0].url).hostname, 'www.googleapis.com');
+  assert.deepEqual(calls.map(c => new URL(c.url).pathname).sort(), ['/drive/v3/about', '/drive/v3/files']);
+  assert.ok(calls.every(c => new URL(c.url).hostname === 'www.googleapis.com'));
   assert.equal(get('pick').hidden, true);
   assert.equal(get('items').children[0].children[0].textContent, '<b>Safe text</b>');
   await get('disconnect').click();
@@ -158,7 +159,7 @@ test('Picker loads only on request, grants one id and clears its widget on exit'
   const state = new URL(location.went).searchParams.get('state');
   const get = await mount('browse', { cfg, hash: '#access_token=example&state=' + state + '&scope=' + encodeURIComponent(SCOPES.file) });
   assert.equal(get('pick').hidden, false);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   globalThis.google = { picker: {
     DocsView: class {
       setIncludeFolders(enabled) { assert.equal(enabled, true); return this; }
@@ -189,4 +190,41 @@ test('Picker loads only on request, grants one id and clears its widget on exit'
   assert.equal(disposed, 2);
   assert.equal(get('work').hidden, true);
   delete globalThis.google;
+});
+
+test('Whole-Drive read-only mode: asks for metadata only, opens My Drive, no writes or content, audit lists who has access', async () => {
+  storage.clear();
+  calls.length = 0;
+  const cfg = { ...config, scope: SCOPES.metadata, apiKey: 'k', appId: '1' };
+  const connect = await mount('connect', { cfg });
+  assert.equal(connect('scope').textContent, SCOPES.metadata);
+  await connect('connect').click();
+  const url = new URL(location.went);
+  assert.equal(url.searchParams.get('scope'), SCOPES.metadata);
+  const get = await mount('browse', { cfg, hash: '#access_token=example&state=' + url.searchParams.get('state') + '&scope=' + encodeURIComponent(SCOPES.metadata) });
+  await tick();
+  assert.equal(get('add').hidden, true);
+  assert.equal(get('pick').hidden, true);
+  assert.equal(get('picked').hidden, true);
+  const list = calls.find(c => new URL(c.url).pathname === '/drive/v3/files');
+  assert.match(new URL(list.url).searchParams.get('q'), /'root' in parents/);
+  assert.equal(get('items').children[0].children[4].children.length, 0, 'no Preview or Download');
+  await get('audit-run').click();
+  await tick();
+  assert.equal(get('audit').hidden, false);
+  assert.match(get('audit-progress').textContent, /Done: 1 items checked for me@drive.example/);
+  assert.equal(get('audit-result').hidden, false);
+  await get('disconnect').click();
+  assert.equal(calls.at(-1).url, 'https://oauth2.googleapis.com/revoke');
+});
+
+test('A metadata token on a drive.file site is refused and revoked', async () => {
+  storage.clear();
+  calls.length = 0;
+  const connect = await mount('connect');
+  await connect('connect').click();
+  const state = new URL(location.went).searchParams.get('state');
+  const get = await mount('browse', { hash: '#access_token=wide&state=' + state + '&scope=' + encodeURIComponent(SCOPES.metadata) });
+  assert.equal(get('work').hidden, true);
+  assert.equal(calls.at(-1).url, 'https://oauth2.googleapis.com/revoke');
 });

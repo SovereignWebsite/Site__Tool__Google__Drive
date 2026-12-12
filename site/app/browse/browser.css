@@ -23,9 +23,10 @@ label{font-size:.95rem}
 input[type=file]{font:inherit;font-size:.95rem;max-width:100%}
 table{table-layout:fixed}
 th,td{vertical-align:middle;overflow-wrap:anywhere}
-th:first-child{width:40%}
-th:nth-child(2){width:12%}
-th:nth-child(3){width:17%}
+#list th:first-child{width:34%}
+#list th:nth-child(2){width:10%}
+#list th:nth-child(3){width:14%}
+#list th:nth-child(4){width:18%}
 td:first-child{font-weight:600}
 td small{display:block;font-size:.85rem;color:var(--muted);font-weight:400}
 td .folder{font-weight:650;padding-left:0}
@@ -37,14 +38,24 @@ td a{padding:.25rem .4rem;display:inline-block}
 .preview pre{max-height:55vh;overflow:auto}
 @media(max-width:46rem){
   .strip.tools,.row.search{width:100%}
-  table,tbody,tr,td{display:block}
-  thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  tr{display:flex;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding:.5rem 0}
+  #list,#list tbody,#list tr,#list td,#audit-items,#audit-items tbody,#audit-items tr,#audit-items td,#audit-people,#audit-people tbody,#audit-people tr,#audit-people td{display:block}
+  #list thead,#audit-items thead,#audit-people thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #audit-items tr,#audit-people tr{border-top:1px solid var(--line);padding:.5rem 0}
+  #list tr{display:flex;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding:.5rem 0}
   td{border:none;padding:.2rem 0}
-  td:nth-child(2),td:nth-child(3){font-size:.94rem;color:var(--muted);margin-right:.8rem}
+  #list td:nth-child(2),#list td:nth-child(3),#list td:nth-child(4){font-size:.94rem;color:var(--muted);margin-right:.8rem}
+  #audit-items td,#audit-people td{width:100%}
   td:first-child,td:last-child{width:100%}
   td small{font-size:.94rem}
   .card,.box{padding:.8rem}
   .row.search{flex:1 1 100%;flex-wrap:nowrap}
   .row.search input{flex:1 1 auto;min-width:0}
 }
+
+.lvl{display:inline-block;font-size:.85rem;font-weight:600;padding:.1rem .45rem;border-radius:.4rem;border:1px solid var(--line)}
+.lvl-public,.lvl-link{border-color:#b3261e;color:#b3261e}
+.lvl-domain,.lvl-external{border-color:#8a5300;color:#8a5300}
+@media (prefers-color-scheme:dark){.lvl-public,.lvl-link{border-color:#f2b8b5;color:#f2b8b5}.lvl-domain,.lvl-external{border-color:#ffb951;color:#ffb951}}
+#audit-levels button[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
+#audit-items td ul{margin:0;padding-left:1rem}
+#audit h3{margin:1.25rem 0 .25rem;font-size:1.05rem}

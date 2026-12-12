@@ -43,7 +43,7 @@
 <p>This signs you in with Google in this browser tab only. The access token stays in the Browse page for up to an hour. Leaving or reloading that page signs you out. Nothing is sent to any server of ours.</p>
 <div class="card">
 <p><strong>Access asked for:</strong> <code id="scope"></code></p>
-<p>With this scope the app sees only the files and folders you pick for it (with the Google Picker) and the files it creates. It cannot see the rest of your Drive. <a href="/app/scopes/">Scopes, trade-offs and the alternative</a>.</p>
+<p>With <code>drive.file</code> the app sees only the files and folders you pick for it (with the Google Picker) and the files it creates. With <code>drive.metadata.readonly</code> it sees the names, folders, owners and sharing of your whole Drive, but no file contents, and it cannot change anything. The site's owner chooses which one this site asks for. <a href="/app/scopes/">Scopes, trade-offs and the alternative</a>.</p>
 <div class="row"><button id="connect" type="button" disabled>Connect with Google</button><a href="/app/browse/?demo">Try the demo without signing in</a></div>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 </div>

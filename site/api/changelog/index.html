@@ -41,7 +41,13 @@
 <main id="main">
 <h1>Changelog</h1>
 <p>Pinned versions never change. <code>/api/latest/</code> moves only when a release is added here.</p>
-<h2>v0.4.0, 12 December 2026 (use this one)</h2>
+<h2>v0.5.0, 12 December 2026 (use this one)</h2>
+<p>Who has access to what, for an access audit. Same sign-in and token model as v0.4.0 (memory only).</p>
+<ul><li><code>SCOPES.metadata</code> (<code>drive.metadata.readonly</code>): names, folders, owners and sharing of the whole Drive, with no content and no changes. A restricted scope.</li>
+<li>Listed items carry <code>owners</code>, <code>ownedByMe</code>, <code>shared</code> and <code>permissions</code> (where Google shows them).</li>
+<li>New calls: <code>all()</code> walks every page, <code>permissions(id)</code> lists every permission on one item, <code>about()</code> names the signed-in person.</li>
+<li>A returned token wider than asked for is now revoked as well as refused (it was only refused, so it stayed valid at Google for up to an hour). v0.4.0 is superseded for this reason and stays in place unchanged.</li></ul>
+<h2>v0.4.0, 12 December 2026 (superseded)</h2>
 <p>Tokens in memory only. v0.3.0 kept the token for its hour as AES-GCM ciphertext in IndexedDB; the rule for these tools is that a token never touches storage. v0.3.0 is superseded and stays in place unchanged.</p>
 <ul><li>The token is held in the module's memory only; a reload or leaving the page signs the person out.</li>
 <li>On load and on sign-out the module deletes the IndexedDB store v0.3.0 left (<code>sw-drive</code>).</li>

@@ -48,7 +48,7 @@
 <tr><td><code>drive.file</code> with the Google Picker</td><td>Only files and folders you pick for it, and files it creates. Browse, preview, download and upload inside those. It cannot list the rest of your Drive.</td><td>Non-sensitive</td><td>The OAuth consent screen and branding checks only. No restricted-scope review. Works for a team that shares one folder: each person picks it once.</td></tr>
 <tr><td><code>drive.readonly</code></td><td>List and read every file in your Drive. No upload, no new folder.</td><td>Restricted</td><td>Google's verification, and possibly an independent security assessment (Google's rule turns on whether restricted data can reach a server; a browser-only app may be treated differently, but only Google decides, so we would ask before building on it).</td></tr>
 <tr><td><code>drive</code></td><td>Everything above, plus change and delete anything in your Drive.</td><td>Restricted</td><td>The same review, and the highest risk to users if the page were ever compromised.</td></tr>
-<tr><td><code>drive.metadata.readonly</code></td><td>File names and metadata only, no content.</td><td>Restricted</td><td>The same review for less use.</td></tr>
+<tr><td><code>drive.metadata.readonly</code></td><td>Names, folders, owners and sharing of every item: enough to browse the whole Drive and see who has access to what (the Access audit). No content, no changes.</td><td>Restricted</td><td>Google's review for a public app. Not needed for an Internal client (one Workspace domain) or an External client kept in Testing with named test users.</td></tr>
 </tbody></table>
 <h2>What drive.file cannot do</h2>
 <ul>
@@ -64,7 +64,9 @@
 <li><strong>A broker</strong> (a pop-up here handing tokens to other origins): not built. Any site could ask for someone's Drive. Only if security.b and Dinis say so.</li>
 </ol>
 <p>The Google Picker is a Google script. Loading it puts Google's code in the page that holds the token and widens that page's script-src (the Gmail tool avoids this on purpose). The sign-in and every API call load no Google code; only the optional Pick button loads the Picker, on press. A site that wants to load no Google code can skip the Picker and use files the site creates itself.</p>
-<h2>Recommendation to Dinis</h2>
+<h2>Decision, 12 December 2026</h2>
+<p>Dinis asked to browse his whole Drive and see who has access to what, so it can be cleaned up. The app now supports <code>drive.metadata.readonly</code> as a second scope, set by the owner in <code>config.js</code>. Changes to his Drive (move, rename, unshare) would need <code>drive</code>, and come later, each confirmed by him. The client is the owner's: Internal if his Drive is on a Workspace domain, otherwise External in Testing with him as a test user.</p>
+<h2>Earlier recommendation (25 November 2026)</h2>
 <p><strong>Ship with <code>drive.file</code> and the Picker.</strong> It is enough for the message channel (a lane is one shared folder that each person picks) and for a team that works in a few shared folders. It avoids the restricted-scope review altogether, and a page compromise exposes only what each person picked. Add <code>drive.readonly</code> only if people truly need to browse their whole Drive, and only after you decide to take on Google's review. Use option 1 for other sites and, for our own app, an External client with only <code>drive.file</code>. This app requests no restricted scope.</p>
 </main>
 <footer>A sovereign website, made with the <a href="https://sovereignwebsite.org/">open pattern</a>. Not affiliated with or endorsed by Google. Source: <a href="https://github.com/SovereignWebsite/Site__Tool__Google__Drive">github.com/SovereignWebsite/Site__Tool__Google__Drive</a>.</footer>

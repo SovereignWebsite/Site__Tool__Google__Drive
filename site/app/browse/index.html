@@ -60,6 +60,7 @@
       </div>
       <div class="row">
         <button id="refresh" type="button" class="quiet">Refresh</button>
+        <button id="audit-run" type="button" class="quiet">Access audit</button>
         <button id="pick" type="button">Pick from Drive</button>
       </div>
     </div>
@@ -85,16 +86,37 @@
       <p id="summary" aria-live="polite"></p>
       <table id="list">
         <caption class="sr">Files and folders</caption>
-        <thead><tr><th scope="col">Name</th><th scope="col">Size</th><th scope="col">Modified</th><th scope="col">Actions</th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">Size</th><th scope="col">Modified</th><th scope="col">Access</th><th scope="col">Actions</th></tr></thead>
         <tbody id="items"></tbody>
       </table>
       <button id="more" type="button" class="quiet" hidden>Load more</button>
+    </section>
+    <section id="audit" class="card" hidden aria-labelledby="audit-title">
+      <div class="strip"><h2 id="audit-title" tabindex="-1">Access audit</h2><button id="audit-close" type="button" class="quiet">Close audit</button></div>
+      <p id="audit-note">Lists every item this sign-in can see and who can open each one. Nothing is changed and nothing leaves this tab.</p>
+      <div class="row"><button id="audit-stop" type="button" class="quiet" hidden>Stop</button></div>
+      <p id="audit-progress" aria-live="polite"></p>
+      <div id="audit-result" hidden>
+        <p id="audit-summary"></p>
+        <div class="row" id="audit-levels" role="group" aria-label="Show items by access"></div>
+        <table id="audit-items">
+          <caption class="sr">Items by access</caption>
+          <thead><tr><th scope="col">Name</th><th scope="col">Access</th><th scope="col">Shared with</th><th scope="col">Owner</th></tr></thead>
+          <tbody id="audit-rows"></tbody>
+        </table>
+        <h3>People and groups with access</h3>
+        <table id="audit-people">
+          <caption class="sr">People and groups with access, most exposed first</caption>
+          <thead><tr><th scope="col">Who</th><th scope="col">Where</th><th scope="col">Items</th><th scope="col">Editing</th></tr></thead>
+          <tbody id="audit-who"></tbody>
+        </table>
+      </div>
     </section>
     <section id="preview" class="card preview" hidden aria-labelledby="ptitle">
       <div class="strip"><h2 id="ptitle" tabindex="-1"></h2><button id="close" type="button" class="quiet">Close preview</button></div>
       <div id="pbody"></div>
     </section>
-    <section class="card" aria-labelledby="add-title">
+    <section class="card" id="add" aria-labelledby="add-title">
       <h2 id="add-title">Add to <span id="destination"></span></h2>
       <p id="write-note"></p>
       <div class="add">

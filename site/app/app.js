@@ -1,9 +1,14 @@
-import { createDrive, FOLDER, SCOPES, EXPORTS } from '../api/v0.4.0/drive.mjs';
+import { createDrive, FOLDER, SCOPES, EXPORTS } from '../api/v0.5.0/drive.mjs';
 import { createWorkspace, driveLink, exportName, sortedFiles } from './workspace.mjs';
 import { createDemoDrive } from './demo-drive.mjs';
+import { classify, walk, LEVELS, LEVEL_LABEL } from './audit.mjs';
 import { createPicker } from './picker.mjs';
 
 const cfg = window.DRIVE_CONFIG || {};
+// The scopes this app may ask for. drive.file is the default; drive.metadata.readonly lets the owner see the whole
+// Drive and who has access, with no content and no changes (a restricted scope: Dinis's choice, set in config.js).
+const ALLOWED = [SCOPES.file, SCOPES.metadata];
+const scope = ALLOWED.includes(cfg.scope) ? cfg.scope : null;
 const page = document.body.dataset.page;
 const $ = id => document.getElementById(id);
 const click = (id, handler) => $(id).addEventListener('click', handler);
@@ -53,7 +58,11 @@ function save(data) {
 
 function browse(drive, demo) {
   const workspace = createWorkspace(drive);
-  const picker = !demo && cfg.apiKey && cfg.appId ? createPicker(drive, cfg) : null;
+  // Whole-Drive, read-only: no content, no writes, no Picker (it would add nothing to what the scope sees).
+  const metadataOnly = !demo && scope === SCOPES.metadata;
+  const picker = !demo && !metadataOnly && cfg.apiKey && cfg.appId ? createPicker(drive, cfg) : null;
+  let me = '';
+  let auditRun = null;
   let previewUrl;
   let returnFocus;
   let destinationId;
@@ -63,9 +72,12 @@ function browse(drive, demo) {
   $('mode').textContent = demo ? 'Local demo' : 'Connected to Google Drive';
   $('notice').textContent = demo
     ? 'Try Community garden, then Planting plans. Changes stay in this tab until you reload. No Google sign-in or cloud uploads.'
+    : metadataOnly ? 'Read only: you see your whole Drive and who has access, without file contents. Nothing here changes your Drive. Leaving this page signs you out.'
     : 'You see files you picked or created here. Picking a folder can leave some files inside it hidden. Leaving this page signs you out.';
   $('pick').hidden = !demo && !picker;
-  $('picker-note').hidden = !$('pick').hidden;
+  $('picker-note').hidden = !$('pick').hidden || metadataOnly;
+  $('add').hidden = metadataOnly;
+  $('picked').hidden = metadataOnly;
   $('write-note').textContent = demo
     ? 'Choose a sample file from your device. Downloads save a copy on your device.'
     : 'Files go directly to Google. Other people with access to this folder may see what you add.';
@@ -87,6 +99,7 @@ function browse(drive, demo) {
   function exit(expired = false) {
     if (workspace.closed) return;
     picker?.stop();
+    auditRun?.abort();
     workspace.close()?.catch(() => {});
     closePreview();
     $('upfile').value = $('newname').value = $('query').value = '';
@@ -157,7 +170,7 @@ function browse(drive, demo) {
       name.append(open);
     } else {
       name.textContent = file.name;
-      if (!file.mimeType?.startsWith('application/vnd.google-apps.') || EXPORTS[file.mimeType]) {
+      if (!metadataOnly && (!file.mimeType?.startsWith('application/vnd.google-apps.') || EXPORTS[file.mimeType])) {
         const read = () => workspace.download(file);
         if (Number(file.size || 0) <= 10 * 1024 * 1024) {
           const show = button('Preview', () => perform('Loading preview…', read, data => preview(data, show)), file.name);
@@ -180,8 +193,106 @@ function browse(drive, demo) {
       actions.append(link);
     }
     const date = file.modifiedTime ? new Date(file.modifiedTime).toLocaleDateString('en-GB') : '';
-    row.append(name, el('td', formatSize(file.size)), el('td', date), actions);
+    row.append(name, el('td', formatSize(file.size)), el('td', date), accessCell(file), actions);
     return row;
+  }
+
+  function badge(access) {
+    return el('span', access.label, 'lvl lvl-' + access.level);
+  }
+
+  function accessCell(file) {
+    const cell = el('td');
+    if (!file.permissions && !file.owners) return cell;
+    const access = classify(file, me);
+    cell.append(badge(access));
+    if (!access.ownedByMe && access.owner) cell.append(el('small', 'Owner: ' + (access.owner.emailAddress || access.owner.displayName || 'someone else')));
+    return cell;
+  }
+
+  // Access audit: one walk over everything this sign-in can see, kept in page memory.
+  function closeAudit() {
+    auditRun?.abort();
+    auditRun = null;
+    $('audit').hidden = true;
+    $('audit-rows').replaceChildren();
+    $('audit-who').replaceChildren();
+    $('audit-levels').replaceChildren();
+    $('audit-result').hidden = true;
+    $('audit-progress').textContent = '';
+  }
+
+  function showAudit(r) {
+    let filter = 'all';
+    const risky = r.byRisk;
+    $('audit-summary').textContent = r.total + ' items (' + r.folders + ' folders), ' + r.notMine + ' owned by someone else. '
+      + (risky.length ? risky.length + ' shared beyond your domain or by link.' : 'Nothing is shared beyond your domain or by link.')
+      + (r.truncated ? ' The walk stopped early: very large Drive.' : '');
+    const levelButton = (key, label, n) => {
+      const b = button(label + ' (' + n + ')', () => { filter = key; draw(); });
+      b.dataset.level = key;
+      return b;
+    };
+    $('audit-levels').replaceChildren(levelButton('all', 'Needs a look', risky.length),
+      ...LEVELS.filter(l => r.counts[l] && l !== 'private').map(l => levelButton(l, LEVEL_LABEL[l], r.counts[l])));
+    function draw() {
+      for (const b of $('audit-levels').children) b.setAttribute('aria-pressed', String(b.dataset.level === filter));
+      const rows = (filter === 'all' ? risky : r.items.filter(i => i.access.level === filter)).slice(0, 500);
+      $('audit-rows').replaceChildren(...rows.map(({ file, access }) => {
+        const tr = el('tr'), name = el('td');
+        const url = !demo && driveLink(file.webViewLink);
+        if (url) {
+          const a = el('a', file.name);
+          a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.setAttribute('aria-label', file.name + ', open in Google to change sharing (new tab)');
+          name.append(a);
+        } else name.textContent = file.name;
+        name.append(el('small', kind(file.mimeType)));
+        const who = el('td');
+        if (access.people.length) {
+          const ul = el('ul');
+          for (const p of access.people) ul.append(el('li', p.who + ' (' + p.role + ')' + (p.outside ? ', outside' : '')));
+          who.append(ul);
+        } else who.textContent = access.level === 'unknown' ? 'Google does not show the list to you' : '';
+        const access_ = el('td'); access_.append(badge(access));
+        const owner = el('td', 'Owner: ' + (access.ownedByMe ? 'you' : access.owner?.emailAddress || access.owner?.displayName || 'not shown'));
+        tr.append(name, access_, who, owner);
+        return tr;
+      }));
+      $('audit-items').hidden = !rows.length;
+    }
+    $('audit-who').replaceChildren(...r.people.slice(0, 500).map(p => {
+      const tr = el('tr');
+      tr.append(el('td', p.who), el('td', p.outside ? 'Outside your domain' : 'Your domain'),
+        el('td', p.items + (p.items === 1 ? ' item' : ' items')), el('td', p.writer ? 'Can edit ' + p.writer : 'View or comment only'));
+      return tr;
+    }));
+    $('audit-people').hidden = !r.people.length;
+    draw();
+    $('audit-result').hidden = false;
+  }
+
+  async function runAudit() {
+    if (auditRun || workspace.closed) return;
+    closePreview();
+    $('audit').hidden = false;
+    $('audit-result').hidden = true;
+    $('audit-title').focus();
+    const run = auditRun = new AbortController();
+    $('audit-stop').hidden = false;
+    $('audit-progress').textContent = 'Listing items…';
+    try {
+      const r = await walk(drive, { signal: run.signal, onProgress: n => { if (auditRun === run) $('audit-progress').textContent = 'Listed ' + n + ' items…'; } });
+      if (auditRun !== run || workspace.closed) return;
+      $('audit-progress').textContent = 'Done: ' + r.total + ' items checked' + (r.me ? ' for ' + r.me : '') + '.';
+      showAudit(r);
+    } catch (error) {
+      if (auditRun !== run || workspace.closed) return;
+      if (error.status === 401) return exit(true);
+      $('audit-progress').textContent = error.stopped ? 'Stopped.' : 'The audit could not finish: ' + (error.message || 'request failed') + '.';
+    } finally {
+      if (auditRun === run) { auditRun = null; $('audit-stop').hidden = true; }
+    }
   }
 
   function render() {
@@ -221,6 +332,9 @@ function browse(drive, demo) {
   click('disconnect', () => exit());
   click('close', () => { const trigger = returnFocus; closePreview(); trigger?.focus(); });
   click('refresh', () => navigate(workspace.refresh));
+  click('audit-run', runAudit);
+  click('audit-stop', () => auditRun?.abort());
+  click('audit-close', () => { closeAudit(); $('audit-run').focus(); });
   click('more', () => navigate(workspace.more));
   for (const key of ['picked', 'all']) click(key, () => navigate(() => workspace.root(key)));
   click('pick', () => perform('Opening selection…', () => workspace.pick(demo ? drive.pick : picker.pick), selected => {
@@ -243,7 +357,10 @@ function browse(drive, demo) {
     status();
   });
   render();
-  navigate(workspace.refresh);
+  // Who is signed in, so the Access column can tell your domain from outside ones.
+  drive.about?.().then(a => { if (!workspace.closed) { me = a?.user?.emailAddress || ''; render(); } }).catch(() => {});
+  if (metadataOnly) navigate(() => workspace.open({ id: 'root', name: 'My Drive', mimeType: FOLDER }));
+  else navigate(workspace.refresh);
 }
 
 async function start() {
@@ -257,9 +374,9 @@ async function start() {
     browse(createDemoDrive(), true);
     return;
   }
-  const ready = Boolean(cfg.clientId) && cfg.scope === SCOPES.file;
+  const ready = Boolean(cfg.clientId) && Boolean(scope);
   if (page === 'connect') {
-    $('scope').textContent = SCOPES.file;
+    $('scope').textContent = scope || SCOPES.file;
     $('notready').hidden = ready;
     $('connect').disabled = !ready;
   }
@@ -268,8 +385,8 @@ async function start() {
     return;
   }
   const drive = createDrive({
-    clientId: cfg.clientId, scope: SCOPES.file, redirectUri: location.origin + '/app/browse/',
-    exposeToken: Boolean(page === 'browse' && cfg.apiKey && cfg.appId)
+    clientId: cfg.clientId, scope: scope || SCOPES.file, redirectUri: location.origin + '/app/browse/',
+    exposeToken: Boolean(page === 'browse' && scope === SCOPES.file && cfg.apiKey && cfg.appId)
   });
   if (page === 'connect') {
     click('connect', () => {
@@ -278,7 +395,7 @@ async function start() {
     });
   } else {
     await drive.handleRedirect();
-    if (callback && fragment.get('scope')?.trim() !== SCOPES.file) {
+    if (callback && fragment.get('scope')?.trim() !== (scope || SCOPES.file)) {
       // handleRedirect has already kept the token: revoke it before refusing (DR1-L1).
       await drive.signOut();
       throw new Error('Missing Drive scope.');
